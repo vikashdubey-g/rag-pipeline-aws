@@ -6,7 +6,8 @@ import os
 import sys
 
 from aws_clients import BUCKET, INDEX, bedrock, embed, s3v
-
+MAX_DISTANCE = 0.8  # chunks further than this are ignored
+TOP_K = 4
 
 def main():
     # Step 6: Create query
@@ -22,14 +23,21 @@ def main():
         vectorBucketName=BUCKET,
         indexName=INDEX,
         queryVector={"float32": query_vector},
-        topK=4,
+        topK=TOP_K,
         returnMetadata=True,
         returnDistance=True,
     )
     chunks = res.get("vectors", [])
     print("\nRetrieved chunks:")
     for c in chunks:
-        print(f"- {c['key']} (distance {c.get('distance', 0):.3f})")
+        d = c.get("distance", 1)
+        mark = "✓ used" if d <= MAX_DISTANCE else "✗ dropped"
+        print(f"- {c['key']} (distance {d:.3f}) {mark}")
+
+    chunks = [c for c in chunks if c.get("distance", 1) <= MAX_DISTANCE]
+    if not chunks:
+        print("\nAnswer:\nI don't know based on the knowledge base.")
+        return
 
     context = "\n\n".join(
         f"[{i}] ({c['metadata']['source']})\n{c['metadata']['text']}" for i, c in enumerate(chunks, 1)
