@@ -40,11 +40,14 @@ def main():
         return
 
     context = "\n\n".join(
-        f"[{i}] ({c['metadata']['source']})\n{c['metadata']['text']}" for i, c in enumerate(chunks, 1)
+        f"<source id=\"{i}\" file=\"{c['metadata']['source']}\">\n{c['metadata']['text']}\n</source>"
+        for i, c in enumerate(chunks, 1)
     )
 
     # Step 9: Pass chunks + query into the LLM
     prompt = f"""Answer the question using ONLY the context below.
+After each fact, cite its source id like (Source 1).
+Do not cite sources when you don't know.
 If the answer is not in the context, say "I don't know based on the knowledge base."
 
 Context:
@@ -60,6 +63,10 @@ Question: {question}"""
 
     # Step 10: Final response
     print("\nAnswer:\n" + out["output"]["message"]["content"][0]["text"])
+
+    print("\nSources:")
+    for i, c in enumerate(chunks, 1):
+        print(f"[{i}] {c['metadata']['source']} (chunk {c['key'].split('#')[1]}, distance {c['distance']:.3f})")
 
 
 if __name__ == "__main__":

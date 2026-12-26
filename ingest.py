@@ -2,15 +2,22 @@
 from pathlib import Path
 
 from aws_clients import BUCKET, INDEX, embed, s3v
+import re
 
 KB_DIR = Path("knowledge-base")
-CHUNK_SIZE = 800  # characters
-OVERLAP = 100  # characters shared between neighbouring chunks
+CHUNK_SIZE = 800
+OVERLAP = 100
 
 
 def load_documents():
     """Step 2: Document loading."""
-    return [{"source": f.name, "text": f.read_text(encoding="utf-8")} for f in KB_DIR.glob("*.txt")]
+    docs = []
+    for f in KB_DIR.glob("*.txt"):
+        text = f.read_text(encoding="utf-8")
+        text = re.sub(r"\[\d+\]", "", text)  # remove Wikipedia refs like [55]
+        text = re.sub(r"\n{3,}", "\n\n", text)  # collapse extra blank lines
+        docs.append({"source": f.name, "text": text})
+    return docs
 
 
 def chunk_text(text: str) -> list[str]:
